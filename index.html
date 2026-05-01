@@ -1,0 +1,1289 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Lagrange Multipliers Interactive Demo</title>
+  <script>
+    window.MathJax = {
+      tex: {
+        inlineMath: [["\\(", "\\)"]],
+        displayMath: [["\\[", "\\]"]]
+      },
+      svg: {
+        fontCache: "global"
+      }
+    };
+  </script>
+  <script defer src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-svg.js"></script>
+  <style>
+    :root {
+      --bg: #f4f6f9;
+      --panel: #ffffff;
+      --ink: #101828;
+      --muted: #667085;
+      --line: #d0d7e2;
+      --blue: #2563eb;
+      --red: #dc2626;
+      --green: #16803c;
+      --yellow: #f2c94c;
+      --purple: #7c3aed;
+      --dark: #0f172a;
+      --shadow: 0 10px 30px rgba(16, 24, 40, 0.08);
+      --radius: 8px;
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      min-height: 100vh;
+      font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      font-size: 19px;
+      color: var(--ink);
+      background:
+        radial-gradient(circle at 12% 0%, rgba(37, 99, 235, 0.13), transparent 32%),
+        linear-gradient(180deg, #f8fbff 0, var(--bg) 320px),
+        var(--bg);
+    }
+
+    button, input { font: inherit; }
+
+    .shell {
+      width: min(1440px, calc(100vw - 32px));
+      margin: 0 auto;
+      padding: 24px 0 28px;
+    }
+
+    header {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) auto;
+      gap: 20px;
+      align-items: end;
+      margin-bottom: 20px;
+    }
+
+    h1 {
+      margin: 0 0 6px;
+      font-size: clamp(34px, 4.5vw, 58px);
+      line-height: 1;
+      letter-spacing: 0;
+      font-weight: 760;
+    }
+
+    .subtitle {
+      margin: 0;
+      max-width: 760px;
+      color: var(--muted);
+      font-size: 21px;
+      line-height: 1.5;
+    }
+
+    .formula {
+      display: inline-flex;
+      align-items: center;
+      min-height: 38px;
+      padding: 0 12px;
+      border: 1px solid var(--line);
+      border-radius: var(--radius);
+      background: rgba(255, 255, 255, 0.86);
+      color: var(--dark);
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      font-size: 17px;
+      white-space: nowrap;
+      box-shadow: 0 1px 2px rgba(16, 24, 40, 0.04);
+    }
+
+    .layout {
+      display: grid;
+      grid-template-columns: minmax(360px, 1.1fr) minmax(340px, 0.9fr);
+      gap: 16px;
+    }
+
+    .panel {
+      background: var(--panel);
+      border: 1px solid var(--line);
+      border-radius: var(--radius);
+      box-shadow: var(--shadow);
+      min-width: 0;
+      overflow: hidden;
+    }
+
+    .panel-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      min-height: 54px;
+      padding: 12px 14px;
+      border-bottom: 1px solid var(--line);
+      background: linear-gradient(180deg, #ffffff, #fbfcff);
+    }
+
+    h2 {
+      margin: 0;
+      font-size: 20px;
+      line-height: 1.2;
+      font-weight: 720;
+    }
+
+    h3 {
+      margin: 0 0 8px;
+      font-size: 21px;
+      line-height: 1.25;
+    }
+
+    .canvas-wrap {
+      position: relative;
+      min-height: 360px;
+      height: clamp(420px, 52vw, 680px);
+    }
+
+    canvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+      touch-action: none;
+    }
+
+    .readout {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px 14px;
+      align-items: center;
+      padding: 9px 14px;
+      border-bottom: 1px solid var(--line);
+      background: #f8fafc;
+      font-size: 17px;
+      line-height: 1.35;
+    }
+
+    .readout code {
+      color: var(--dark);
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    }
+
+    .side {
+      display: grid;
+      gap: 16px;
+      align-content: start;
+    }
+
+    .controls {
+      padding: 14px;
+      display: grid;
+      gap: 14px;
+    }
+
+    .control-row {
+      display: grid;
+      grid-template-columns: 92px minmax(0, 1fr) 58px;
+      gap: 10px;
+      align-items: center;
+    }
+
+    .control-row label {
+      color: var(--muted);
+      font-size: 17px;
+    }
+
+    input[type="range"] {
+      width: 100%;
+      accent-color: var(--blue);
+    }
+
+    .value-pill {
+      justify-self: end;
+      min-width: 54px;
+      padding: 4px 6px;
+      border: 1px solid var(--line);
+      border-radius: var(--radius);
+      text-align: center;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      font-size: 16px;
+      color: var(--dark);
+      background: #fafcff;
+    }
+
+    .toggles {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 8px;
+    }
+
+    .toggle {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      min-height: 36px;
+      border: 1px solid var(--line);
+      border-radius: var(--radius);
+      background: #fbfdff;
+      color: var(--dark);
+      cursor: pointer;
+      user-select: none;
+      font-size: 17px;
+      transition: border-color 140ms ease, background 140ms ease;
+    }
+
+    .toggle:hover {
+      border-color: #b7c3d4;
+      background: #ffffff;
+    }
+
+    .toggle input {
+      width: 17px;
+      height: 17px;
+      margin: 0;
+      accent-color: var(--blue);
+    }
+
+    .points {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 8px;
+    }
+
+    .point-btn {
+      min-height: 40px;
+      font-size: 17px;
+      border: 1px solid var(--line);
+      border-radius: var(--radius);
+      background: #ffffff;
+      color: var(--dark);
+      cursor: pointer;
+      transition: 120ms ease;
+    }
+
+    .point-btn:hover,
+    .point-btn.active {
+      border-color: #b48b05;
+      background: #fff7d6;
+    }
+
+    .explain {
+      padding: 14px;
+      display: grid;
+      gap: 12px;
+    }
+
+    .metric-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 8px;
+    }
+
+    .metric {
+      border: 1px solid var(--line);
+      border-radius: var(--radius);
+      padding: 10px;
+      background: #fbfdff;
+    }
+
+    .metric span {
+      display: block;
+      color: var(--muted);
+      font-size: 16px;
+      margin-bottom: 4px;
+    }
+
+    .metric strong {
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      font-size: 20px;
+    }
+
+    .concept {
+      margin: 0;
+      color: var(--muted);
+      line-height: 1.5;
+      font-size: 18px;
+    }
+
+    .legend {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px 12px;
+      color: var(--muted);
+      font-size: 16px;
+    }
+
+    .legend-top {
+      justify-content: flex-start;
+      padding: 9px 14px;
+      border-bottom: 1px solid var(--line);
+      background: #fbfdff;
+    }
+
+    .key {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .swatch {
+      width: 20px;
+      height: 3px;
+      border-radius: 999px;
+      background: var(--dark);
+    }
+
+    .swatch.blue { background: var(--blue); }
+    .swatch.red { background: var(--red); }
+    .swatch.green { background: var(--green); }
+    .swatch.purple { background: var(--purple); }
+    .swatch.gray { background: #9aa6b2; }
+    .swatch.dashed {
+      height: 0;
+      border-top: 3px dashed #9aa6b2;
+      background: transparent;
+    }
+    .swatch.yellow {
+      width: 11px;
+      height: 11px;
+      border: 1px solid #9b7704;
+      background: var(--yellow);
+    }
+
+    .wide {
+      grid-column: 1 / -1;
+    }
+
+    .math-panel {
+      grid-column: 1 / -1;
+      padding: 18px;
+    }
+
+    .math-grid {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 14px;
+    }
+
+    .math-block {
+      border: 1px solid var(--line);
+      border-radius: var(--radius);
+      background: #fbfdff;
+      padding: 14px;
+      line-height: 1.55;
+      color: var(--muted);
+      min-width: 0;
+    }
+
+    .math-block strong {
+      display: block;
+      margin-bottom: 8px;
+      color: var(--ink);
+      font-size: 19px;
+    }
+
+    .math-block mjx-container {
+      color: var(--ink);
+    }
+
+    .mini-wrap {
+      height: 260px;
+      position: relative;
+      min-width: 0;
+    }
+
+    .plot-hint {
+      position: absolute;
+      top: 10px;
+      right: 12px;
+      padding: 5px 8px;
+      border: 1px solid rgba(208, 215, 226, 0.9);
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.86);
+      color: var(--muted);
+      font-size: 15px;
+      pointer-events: none;
+    }
+
+    .dual-canvas {
+      display: grid;
+      grid-template-columns: minmax(320px, 1fr) minmax(320px, 1fr);
+      padding: 0;
+    }
+
+    .footer {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      gap: 10px 18px;
+      margin-top: 18px;
+      padding: 14px 2px 0;
+      color: var(--muted);
+      font-size: 15px;
+      line-height: 1.5;
+    }
+
+    .footer a {
+      color: var(--blue);
+      text-decoration: none;
+      font-weight: 650;
+    }
+
+    .footer a:hover {
+      text-decoration: underline;
+    }
+
+    @media (max-width: 980px) {
+      header,
+      .layout {
+        grid-template-columns: 1fr;
+      }
+
+      header {
+        align-items: start;
+      }
+
+      .formula {
+        justify-self: start;
+        white-space: normal;
+      }
+    }
+
+    @media (max-width: 620px) {
+      .shell {
+        width: min(100vw - 18px, 1440px);
+        padding-top: 14px;
+      }
+
+      .canvas-wrap {
+        height: 430px;
+      }
+
+      .control-row {
+        grid-template-columns: 1fr;
+        gap: 6px;
+      }
+
+      .value-pill {
+        justify-self: start;
+      }
+
+      .toggles,
+      .points,
+      .metric-grid,
+      .math-grid {
+        grid-template-columns: 1fr;
+      }
+    }
+  </style>
+</head>
+<body>
+  <main class="shell">
+    <header>
+      <div>
+        <h1>Lagrange Multipliers</h1>
+        <p class="subtitle">Move along the constraint circle and watch the geometry: constrained extrema occur exactly where the objective gradient and constraint gradient are parallel.</p>
+      </div>
+      <div class="formula">grad f = lambda grad g, &nbsp; g(x,y)=0</div>
+    </header>
+
+    <section class="layout">
+      <article class="panel math-panel">
+        <div class="panel-head">
+          <h2>Mathematical Description</h2>
+        </div>
+        <div class="math-grid">
+          <section class="math-block">
+            <strong>Problem</strong>
+            Maximize or minimize
+            \[
+              f(x,y)=0.1x^2+0.1xy^2
+            \]
+            subject to the circle
+            \[
+              g(x,y)=x^2+y^2-16=0.
+            \]
+          </section>
+          <section class="math-block">
+            <strong>Constraint Geometry</strong>
+            Parametrize the allowed motion by
+            \[
+              c(t)=(4\cos t,4\sin t)
+            \]
+            with tangent vector
+            \[
+              c'(t)=(-4\sin t,4\cos t).
+            \]
+            The constraint gradient
+            \[
+              \nabla g=(2x,2y)
+            \]
+            is perpendicular to this tangent direction.
+          </section>
+          <section class="math-block">
+            <strong>Lagrange Condition</strong>
+            Along the circle, \(F(t)=f(c(t))\). At a constrained extremum,
+            \[
+              F'(t)=\nabla f(c(t))\cdot c'(t)=0.
+            \]
+            Since \(\nabla g\cdot c'(t)=0\) too, both gradients are normal to the same tangent line:
+            \[
+              \nabla f=\lambda \nabla g.
+            \]
+          </section>
+        </div>
+      </article>
+
+      <article class="panel">
+        <div class="panel-head">
+          <h2>Constraint Circle And Gradients</h2>
+        </div>
+        <div class="legend legend-top">
+          <span class="key"><span class="swatch blue"></span>grad f</span>
+          <span class="key"><span class="swatch red"></span>grad g</span>
+          <span class="key"><span class="swatch green"></span>tangent</span>
+          <span class="key"><span class="swatch purple"></span>f contours</span>
+          <span class="key"><span class="swatch dashed"></span>g contours</span>
+          <span class="key"><span class="swatch yellow"></span>Lagrange point</span>
+        </div>
+        <div class="readout" id="readout"></div>
+        <div class="canvas-wrap">
+          <canvas id="plane" aria-label="Interactive top view of the constraint circle"></canvas>
+        </div>
+      </article>
+
+      <aside class="side">
+        <article class="panel">
+          <div class="panel-head">
+            <h2>Controls</h2>
+          </div>
+          <div class="controls">
+            <div class="control-row">
+              <label for="angle">position t</label>
+              <input id="angle" type="range" min="0" max="6.28318530718" step="0.001" value="0">
+              <output id="angleOut" class="value-pill">0.000</output>
+            </div>
+
+            <div class="toggles">
+              <label class="toggle"><input id="showF" type="checkbox" checked> grad f</label>
+              <label class="toggle"><input id="showG" type="checkbox" checked> grad g</label>
+              <label class="toggle"><input id="showT" type="checkbox" checked> tangent</label>
+              <label class="toggle"><input id="showFContours" type="checkbox" checked> f contours</label>
+              <label class="toggle"><input id="showGContours" type="checkbox" checked> g contours</label>
+            </div>
+
+            <div class="points" id="pointButtons"></div>
+          </div>
+        </article>
+
+        <article class="panel">
+          <div class="panel-head">
+            <h2>What Is Happening?</h2>
+          </div>
+          <div class="explain">
+            <div class="metric-grid">
+              <div class="metric">
+                <span>F'(t) = grad f dot c'(t)</span>
+                <strong id="dfdtValue">0</strong>
+              </div>
+              <div class="metric">
+                <span>parallel test</span>
+                <strong id="crossValue">0</strong>
+              </div>
+              <div class="metric">
+                <span>f(x,y)</span>
+                <strong id="fValue">0</strong>
+              </div>
+              <div class="metric">
+                <span>classification</span>
+                <strong id="classValue">ordinary</strong>
+              </div>
+            </div>
+            <p class="concept" id="conceptText"></p>
+          </div>
+        </article>
+      </aside>
+
+      <article class="panel wide">
+        <div class="panel-head">
+          <h2>Surface And One-Variable Reduction</h2>
+          <div class="formula">F(t)=f(4 cos t, 4 sin t)</div>
+        </div>
+        <div class="layout dual-canvas">
+          <div class="mini-wrap">
+            <canvas id="surface" aria-label="Interactive surface plot"></canvas>
+            <div class="plot-hint">drag rotate · wheel zoom</div>
+          </div>
+          <div class="mini-wrap"><canvas id="curve" aria-label="Graph of constrained function"></canvas></div>
+        </div>
+      </article>
+    </section>
+
+    <footer class="footer">
+      <span>Reference: <a href="https://www.youtube.com/watch?v=8s8m72UjdT8" target="_blank" rel="noreferrer">YouTube lecture</a></span>
+      <span>Vibe coded with Codex · Developed by Ajay Rawat</span>
+    </footer>
+  </main>
+
+  <script>
+    const radius = 4;
+    const tau = Math.PI * 2;
+
+    const extrema = [
+      { x: 4, y: 0, label: "x=4" },
+      { x: -4, y: 0, label: "x=-4" },
+      { x: 8 / 3, y: 4 * Math.sqrt(5) / 3, label: "max +" },
+      { x: 8 / 3, y: -4 * Math.sqrt(5) / 3, label: "max -" },
+      { x: -2, y: 2 * Math.sqrt(3), label: "min +" },
+      { x: -2, y: -2 * Math.sqrt(3), label: "min -" }
+    ].map((p) => ({ ...p, t: mod(Math.atan2(p.y, p.x), tau), value: f(p.x, p.y) }));
+
+    const els = {
+      plane: document.getElementById("plane"),
+      surface: document.getElementById("surface"),
+      curve: document.getElementById("curve"),
+      angle: document.getElementById("angle"),
+      angleOut: document.getElementById("angleOut"),
+      readout: document.getElementById("readout"),
+      showF: document.getElementById("showF"),
+      showG: document.getElementById("showG"),
+      showT: document.getElementById("showT"),
+      showFContours: document.getElementById("showFContours"),
+      showGContours: document.getElementById("showGContours"),
+      buttons: document.getElementById("pointButtons"),
+      dfdtValue: document.getElementById("dfdtValue"),
+      crossValue: document.getElementById("crossValue"),
+      fValue: document.getElementById("fValue"),
+      classValue: document.getElementById("classValue"),
+      conceptText: document.getElementById("conceptText")
+    };
+
+    let state = {
+      t: 0,
+      dragging: false,
+      surfaceDragging: false,
+      surfaceLast: { x: 0, y: 0 },
+      surfaceView: { yaw: -0.72, pitch: 0.58, zoom: 1 }
+    };
+
+    extrema.forEach((p, index) => {
+      const button = document.createElement("button");
+      button.className = "point-btn";
+      button.type = "button";
+      button.textContent = p.label;
+      button.addEventListener("click", () => setT(p.t));
+      els.buttons.appendChild(button);
+      p.button = button;
+    });
+
+    els.angle.addEventListener("input", () => setT(Number(els.angle.value)));
+    [els.showF, els.showG, els.showT, els.showFContours, els.showGContours]
+      .forEach((el) => el.addEventListener("input", drawAll));
+
+    els.plane.addEventListener("pointerdown", (event) => {
+      state.dragging = true;
+      els.plane.setPointerCapture(event.pointerId);
+      updateFromPointer(event);
+    });
+    els.plane.addEventListener("pointermove", (event) => {
+      if (state.dragging) updateFromPointer(event);
+    });
+    els.plane.addEventListener("pointerup", () => {
+      state.dragging = false;
+    });
+
+    els.surface.addEventListener("pointerdown", (event) => {
+      state.surfaceDragging = true;
+      state.surfaceLast = { x: event.clientX, y: event.clientY };
+      els.surface.setPointerCapture(event.pointerId);
+    });
+    els.surface.addEventListener("pointermove", (event) => {
+      if (!state.surfaceDragging) return;
+      const dx = event.clientX - state.surfaceLast.x;
+      const dy = event.clientY - state.surfaceLast.y;
+      state.surfaceLast = { x: event.clientX, y: event.clientY };
+      state.surfaceView.yaw += dx * 0.012;
+      state.surfaceView.pitch = clamp(state.surfaceView.pitch + dy * 0.01, -1.15, 1.15);
+      drawSurface();
+    });
+    els.surface.addEventListener("pointerup", () => {
+      state.surfaceDragging = false;
+    });
+    els.surface.addEventListener("pointercancel", () => {
+      state.surfaceDragging = false;
+    });
+    els.surface.addEventListener("wheel", (event) => {
+      event.preventDefault();
+      const factor = event.deltaY > 0 ? 0.92 : 1.08;
+      state.surfaceView.zoom = clamp(state.surfaceView.zoom * factor, 0.62, 2.2);
+      drawSurface();
+    }, { passive: false });
+
+    window.addEventListener("resize", drawAll);
+
+    setT(0);
+
+    function f(x, y) {
+      return 0.1 * x * x + 0.1 * x * y * y;
+    }
+
+    function gradF(x, y) {
+      return { x: 0.2 * x + 0.1 * y * y, y: 0.2 * x * y };
+    }
+
+    function gradG(x, y) {
+      return { x: 2 * x, y: 2 * y };
+    }
+
+    function tangentAt(x, y) {
+      return { x: -y, y: x };
+    }
+
+    function pointAt(t) {
+      return { x: radius * Math.cos(t), y: radius * Math.sin(t) };
+    }
+
+    function dfdt(t) {
+      const p = pointAt(t);
+      const gf = gradF(p.x, p.y);
+      const tan = tangentAt(p.x, p.y);
+      return dot(gf, tan);
+    }
+
+    function dot(a, b) {
+      return a.x * b.x + a.y * b.y;
+    }
+
+    function cross(a, b) {
+      return a.x * b.y - a.y * b.x;
+    }
+
+    function mod(value, base) {
+      return ((value % base) + base) % base;
+    }
+
+    function clamp(value, min, max) {
+      return Math.max(min, Math.min(max, value));
+    }
+
+    function setT(t) {
+      state.t = mod(t, tau);
+      els.angle.value = state.t;
+      drawAll();
+    }
+
+    function updateFromPointer(event) {
+      const box = els.plane.getBoundingClientRect();
+      const w = els.plane.clientWidth;
+      const h = els.plane.clientHeight;
+      const size = Math.min(w, h);
+      const scale = size / 11;
+      const cx = w / 2;
+      const cy = h / 2;
+      const px = event.clientX - box.left;
+      const py = event.clientY - box.top;
+      const x = (px - cx) / scale;
+      const y = (cy - py) / scale;
+      setT(Math.atan2(y, x));
+    }
+
+    function setupCanvas(canvas) {
+      const rect = canvas.getBoundingClientRect();
+      const dpr = window.devicePixelRatio || 1;
+      canvas.width = Math.max(1, Math.round(rect.width * dpr));
+      canvas.height = Math.max(1, Math.round(rect.height * dpr));
+      const ctx = canvas.getContext("2d");
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      return { ctx, w: rect.width, h: rect.height };
+    }
+
+    function drawAll() {
+      drawPlane();
+      drawSurface();
+      drawCurve();
+      updateText();
+    }
+
+    function drawPlane() {
+      const { ctx, w, h } = setupCanvas(els.plane);
+      const size = Math.min(w, h);
+      const scale = size / 11;
+      const origin = { x: w / 2, y: h / 2 };
+      const current = pointAt(state.t);
+
+      ctx.clearRect(0, 0, w, h);
+      ctx.fillStyle = "#ffffff";
+      ctx.fillRect(0, 0, w, h);
+
+      drawGrid(ctx, w, h, origin, scale);
+      if (els.showFContours.checked) drawFContours(ctx, origin, scale);
+      if (els.showGContours.checked) drawGContours(ctx, origin, scale);
+
+      ctx.beginPath();
+      for (let i = 0; i <= 240; i++) {
+        const p = pointAt((i / 240) * tau);
+        const sp = worldToScreen(p, origin, scale);
+        if (i === 0) ctx.moveTo(sp.x, sp.y);
+        else ctx.lineTo(sp.x, sp.y);
+      }
+      ctx.strokeStyle = "#111827";
+      ctx.lineWidth = 2.5;
+      ctx.stroke();
+
+      extrema.forEach((p) => {
+        const sp = worldToScreen(p, origin, scale);
+        ctx.beginPath();
+        ctx.arc(sp.x, sp.y, 6, 0, tau);
+        ctx.fillStyle = "#f2c94c";
+        ctx.fill();
+        ctx.strokeStyle = "#8a6a00";
+        ctx.lineWidth = 1.5;
+        ctx.stroke();
+      });
+
+      const currentScreen = worldToScreen(current, origin, scale);
+      ctx.beginPath();
+      ctx.arc(currentScreen.x, currentScreen.y, 8, 0, tau);
+      ctx.fillStyle = "#172033";
+      ctx.fill();
+      ctx.strokeStyle = "#ffffff";
+      ctx.lineWidth = 2;
+      ctx.stroke();
+
+      if (els.showG.checked) drawVector(ctx, current, gradG(current.x, current.y), origin, scale, "#dc2626", "grad g", 0.56);
+      if (els.showF.checked) drawVector(ctx, current, gradF(current.x, current.y), origin, scale, "#2563eb", "grad f", 0.92);
+      if (els.showT.checked) drawVector(ctx, current, tangentAt(current.x, current.y), origin, scale, "#16803c", "tangent", 0.48);
+    }
+
+    function drawGrid(ctx, w, h, origin, scale) {
+      ctx.save();
+      ctx.strokeStyle = "#eef2f7";
+      ctx.lineWidth = 1;
+      for (let v = -5; v <= 5; v++) {
+        const x = origin.x + v * scale;
+        const y = origin.y - v * scale;
+        ctx.beginPath();
+        ctx.moveTo(x, 0);
+        ctx.lineTo(x, h);
+        ctx.stroke();
+        ctx.beginPath();
+        ctx.moveTo(0, y);
+        ctx.lineTo(w, y);
+        ctx.stroke();
+      }
+      ctx.strokeStyle = "#c8d2df";
+      ctx.lineWidth = 1.5;
+      ctx.beginPath();
+      ctx.moveTo(0, origin.y);
+      ctx.lineTo(w, origin.y);
+      ctx.moveTo(origin.x, 0);
+      ctx.lineTo(origin.x, h);
+      ctx.stroke();
+      ctx.restore();
+    }
+
+    function drawFContours(ctx, origin, scale) {
+      const levels = [-3, -2, -1, 0, 1, 2, 3, 4, 5, 6, 8];
+      levels.forEach((level) => {
+        [-1, 1].forEach((sign) => {
+          ctx.beginPath();
+          let started = false;
+          for (let i = 0; i <= 440; i++) {
+            const x = -5.1 + (10.2 * i) / 440;
+            const denom = 0.1 * x;
+            if (Math.abs(denom) < 0.02) {
+              started = false;
+              continue;
+            }
+            const y2 = (level - 0.1 * x * x) / denom;
+            if (y2 < 0 || y2 > 26) {
+              started = false;
+              continue;
+            }
+            const yy = sign * Math.sqrt(y2);
+            const sp = worldToScreen({ x, y: yy }, origin, scale);
+            if (!started) {
+              ctx.moveTo(sp.x, sp.y);
+              started = true;
+            } else {
+              ctx.lineTo(sp.x, sp.y);
+            }
+          }
+          ctx.strokeStyle = "rgba(91, 33, 182, 0.48)";
+          ctx.lineWidth = level === 0 ? 2 : 1.35;
+          ctx.stroke();
+        });
+      });
+    }
+
+    function drawGContours(ctx, origin, scale) {
+      const radii = [1.5, 2.5, 3.5, 4, 4.5, 5.0];
+      ctx.save();
+      radii.forEach((r) => {
+        ctx.beginPath();
+        for (let i = 0; i <= 240; i++) {
+          const t = (i / 240) * tau;
+          const p = { x: r * Math.cos(t), y: r * Math.sin(t) };
+          const sp = worldToScreen(p, origin, scale);
+          if (i === 0) ctx.moveTo(sp.x, sp.y);
+          else ctx.lineTo(sp.x, sp.y);
+        }
+        if (Math.abs(r - radius) < 1e-8) {
+          ctx.setLineDash([]);
+          ctx.strokeStyle = "rgba(17, 24, 39, 0.62)";
+          ctx.lineWidth = 2.4;
+        } else {
+          ctx.setLineDash([5, 6]);
+          ctx.strokeStyle = "rgba(71, 85, 105, 0.48)";
+          ctx.lineWidth = 1.25;
+        }
+        ctx.stroke();
+      });
+      ctx.restore();
+    }
+
+    function drawVector(ctx, start, vector, origin, scale, color, label, visualLength) {
+      const len = Math.hypot(vector.x, vector.y) || 1;
+      const unit = { x: vector.x / len, y: vector.y / len };
+      const end = { x: start.x + unit.x * visualLength, y: start.y + unit.y * visualLength };
+      const a = worldToScreen(start, origin, scale);
+      const b = worldToScreen(end, origin, scale);
+      const angle = Math.atan2(b.y - a.y, b.x - a.x);
+
+      ctx.save();
+      ctx.strokeStyle = color;
+      ctx.fillStyle = color;
+      ctx.lineWidth = 3;
+      ctx.lineCap = "round";
+      ctx.beginPath();
+      ctx.moveTo(a.x, a.y);
+      ctx.lineTo(b.x, b.y);
+      ctx.stroke();
+      ctx.beginPath();
+      ctx.moveTo(b.x, b.y);
+      ctx.lineTo(b.x - 10 * Math.cos(angle - 0.45), b.y - 10 * Math.sin(angle - 0.45));
+      ctx.lineTo(b.x - 10 * Math.cos(angle + 0.45), b.y - 10 * Math.sin(angle + 0.45));
+      ctx.closePath();
+      ctx.fill();
+      ctx.font = "12px Inter, system-ui, sans-serif";
+      ctx.fillText(label, b.x + 8, b.y - 8);
+      ctx.restore();
+    }
+
+    function worldToScreen(p, origin, scale) {
+      return { x: origin.x + p.x * scale, y: origin.y - p.y * scale };
+    }
+
+    function drawCurve() {
+      const { ctx, w, h } = setupCanvas(els.curve);
+      const pad = { l: 42, r: 18, t: 20, b: 34 };
+      const minY = -2.4;
+      const maxY = 3.5;
+
+      ctx.clearRect(0, 0, w, h);
+      ctx.fillStyle = "#ffffff";
+      ctx.fillRect(0, 0, w, h);
+      drawAxes(ctx, w, h, pad, "t", "F(t)");
+
+      ctx.beginPath();
+      for (let i = 0; i <= 500; i++) {
+        const t = (i / 500) * tau;
+        const p = pointAt(t);
+        const sx = pad.l + (t / tau) * (w - pad.l - pad.r);
+        const sy = pad.t + ((maxY - f(p.x, p.y)) / (maxY - minY)) * (h - pad.t - pad.b);
+        if (i === 0) ctx.moveTo(sx, sy);
+        else ctx.lineTo(sx, sy);
+      }
+      ctx.strokeStyle = "#2563eb";
+      ctx.lineWidth = 2.5;
+      ctx.stroke();
+
+      extrema.forEach((p) => {
+        const sx = pad.l + (p.t / tau) * (w - pad.l - pad.r);
+        const sy = pad.t + ((maxY - p.value) / (maxY - minY)) * (h - pad.t - pad.b);
+        ctx.beginPath();
+        ctx.arc(sx, sy, 5, 0, tau);
+        ctx.fillStyle = "#f2c94c";
+        ctx.fill();
+        ctx.strokeStyle = "#8a6a00";
+        ctx.stroke();
+      });
+
+      const p = pointAt(state.t);
+      const sx = pad.l + (state.t / tau) * (w - pad.l - pad.r);
+      const sy = pad.t + ((maxY - f(p.x, p.y)) / (maxY - minY)) * (h - pad.t - pad.b);
+      ctx.beginPath();
+      ctx.arc(sx, sy, 7, 0, tau);
+      ctx.fillStyle = "#172033";
+      ctx.fill();
+    }
+
+    function drawSurface() {
+      const { ctx, w, h } = setupCanvas(els.surface);
+      ctx.clearRect(0, 0, w, h);
+      ctx.fillStyle = "#f8fafc";
+      ctx.fillRect(0, 0, w, h);
+
+      const camera = makeSurfaceCamera(w, h);
+      drawSurfaceAxes(ctx, camera);
+      fillProjectedSurface(ctx, camera);
+      drawSurfaceMesh(ctx, camera);
+
+      if (els.showFContours.checked) drawProjectedFContours(ctx, camera);
+      if (els.showGContours.checked) drawProjectedGContours(ctx, camera);
+
+      ctx.beginPath();
+      for (let i = 0; i <= 260; i++) {
+        const t = (i / 260) * tau;
+        const p2 = pointAt(t);
+        const p = projectSurfacePoint(p2.x, p2.y, f(p2.x, p2.y), camera);
+        if (i === 0) ctx.moveTo(p.x, p.y);
+        else ctx.lineTo(p.x, p.y);
+      }
+      ctx.strokeStyle = "#111827";
+      ctx.lineWidth = 3;
+      ctx.stroke();
+
+      extrema.forEach((e) => {
+        const p = projectSurfacePoint(e.x, e.y, e.value, camera);
+        ctx.beginPath();
+        ctx.arc(p.x, p.y, 5.5, 0, tau);
+        ctx.fillStyle = "#f2c94c";
+        ctx.fill();
+        ctx.strokeStyle = "#8a6a00";
+        ctx.stroke();
+      });
+
+      const c = pointAt(state.t);
+      const p = projectSurfacePoint(c.x, c.y, f(c.x, c.y), camera);
+      ctx.beginPath();
+      ctx.arc(p.x, p.y, 7, 0, tau);
+      ctx.fillStyle = "#172033";
+      ctx.fill();
+      ctx.fillStyle = "#667085";
+      ctx.font = "13px Inter, system-ui, sans-serif";
+      ctx.fillText("surface z=f(x,y)", 14, 22);
+    }
+
+    function makeSurfaceCamera(w, h) {
+      const view = state.surfaceView;
+      return {
+        w,
+        h,
+        yaw: view.yaw,
+        pitch: view.pitch,
+        scale: Math.min(w, h) * 0.072 * view.zoom,
+        zScale: 0.7,
+        origin: { x: w * 0.5, y: h * 0.58 }
+      };
+    }
+
+    function projectSurfacePoint(x, y, z, camera) {
+      const cy = Math.cos(camera.yaw);
+      const sy = Math.sin(camera.yaw);
+      const cp = Math.cos(camera.pitch);
+      const sp = Math.sin(camera.pitch);
+      const zz = z * camera.zScale;
+
+      const xr = x * cy - y * sy;
+      const yr = x * sy + y * cy;
+      const zr = zz;
+      const yp = yr * cp - zr * sp;
+      const zp = yr * sp + zr * cp;
+
+      return {
+        x: camera.origin.x + xr * camera.scale,
+        y: camera.origin.y + yp * camera.scale,
+        depth: zp
+      };
+    }
+
+    function drawSurfaceAxes(ctx, camera) {
+      const axes = [
+        { to: [5.6, 0, 0], label: "x" },
+        { to: [0, 5.6, 0], label: "y" },
+        { to: [0, 0, 5.2], label: "z" }
+      ];
+      const o = projectSurfacePoint(0, 0, 0, camera);
+      ctx.save();
+      ctx.strokeStyle = "rgba(100, 116, 139, 0.55)";
+      ctx.fillStyle = "#667085";
+      ctx.lineWidth = 1;
+      ctx.font = "12px Inter, system-ui, sans-serif";
+      axes.forEach((axis) => {
+        const p = projectSurfacePoint(axis.to[0], axis.to[1], axis.to[2], camera);
+        ctx.beginPath();
+        ctx.moveTo(o.x, o.y);
+        ctx.lineTo(p.x, p.y);
+        ctx.stroke();
+        ctx.fillText(axis.label, p.x + 4, p.y - 4);
+      });
+      ctx.restore();
+    }
+
+    function fillProjectedSurface(ctx, camera) {
+      const step = 0.5;
+      const cells = [];
+      for (let y = -5; y <= 5 - step; y += step) {
+        for (let x = -5; x <= 5 - step; x += step) {
+          const corners = [
+            [x, y, f(x, y)],
+            [x + step, y, f(x + step, y)],
+            [x + step, y + step, f(x + step, y + step)],
+            [x, y + step, f(x, y + step)]
+          ].map((p) => projectSurfacePoint(p[0], p[1], p[2], camera));
+          const depth = corners.reduce((sum, p) => sum + p.depth, 0) / corners.length;
+          cells.push({ corners, depth });
+        }
+      }
+
+      cells.sort((a, b) => a.depth - b.depth);
+      ctx.save();
+      ctx.fillStyle = "#dbeafe";
+      ctx.strokeStyle = "rgba(37, 99, 235, 0.10)";
+      ctx.lineWidth = 0.5;
+      cells.forEach((cell) => {
+        ctx.beginPath();
+        ctx.moveTo(cell.corners[0].x, cell.corners[0].y);
+        for (let i = 1; i < cell.corners.length; i++) ctx.lineTo(cell.corners[i].x, cell.corners[i].y);
+        ctx.closePath();
+        ctx.fill();
+        ctx.stroke();
+      });
+      ctx.restore();
+    }
+
+    function drawSurfaceMesh(ctx, camera) {
+      ctx.save();
+      ctx.strokeStyle = "rgba(37, 99, 235, 0.17)";
+      ctx.lineWidth = 0.8;
+      for (let y = -5; y <= 5; y += 1) {
+        ctx.beginPath();
+        for (let x = -5; x <= 5; x += 0.25) {
+          const p = projectSurfacePoint(x, y, f(x, y), camera);
+          if (x === -5) ctx.moveTo(p.x, p.y);
+          else ctx.lineTo(p.x, p.y);
+        }
+        ctx.stroke();
+      }
+      for (let x = -5; x <= 5; x += 1) {
+        ctx.beginPath();
+        for (let y = -5; y <= 5; y += 0.25) {
+          const p = projectSurfacePoint(x, y, f(x, y), camera);
+          if (y === -5) ctx.moveTo(p.x, p.y);
+          else ctx.lineTo(p.x, p.y);
+        }
+        ctx.stroke();
+      }
+      ctx.restore();
+    }
+
+    function drawProjectedFContours(ctx, camera) {
+      const levels = [-3, -2, -1, 0, 1, 2, 3, 4, 5, 6, 8];
+      levels.forEach((level) => {
+        [-1, 1].forEach((sign) => {
+          ctx.beginPath();
+          let started = false;
+          for (let i = 0; i <= 440; i++) {
+            const x = -5.1 + (10.2 * i) / 440;
+            const denom = 0.1 * x;
+            if (Math.abs(denom) < 0.02) {
+              started = false;
+              continue;
+            }
+            const y2 = (level - 0.1 * x * x) / denom;
+            if (y2 < 0 || y2 > 26) {
+              started = false;
+              continue;
+            }
+            const y = sign * Math.sqrt(y2);
+            const p = projectSurfacePoint(x, y, level, camera);
+            if (!started) {
+              ctx.moveTo(p.x, p.y);
+              started = true;
+            } else {
+              ctx.lineTo(p.x, p.y);
+            }
+          }
+          ctx.strokeStyle = "rgba(91, 33, 182, 0.55)";
+          ctx.lineWidth = level === 0 ? 2.2 : 1.45;
+          ctx.stroke();
+        });
+      });
+    }
+
+    function drawProjectedGContours(ctx, camera) {
+      const radii = [2.5, 3.5, 4, 4.5, 5.0];
+      ctx.save();
+      radii.forEach((r) => {
+        ctx.beginPath();
+        for (let i = 0; i <= 260; i++) {
+          const t = (i / 260) * tau;
+          const x = r * Math.cos(t);
+          const y = r * Math.sin(t);
+          const p = projectSurfacePoint(x, y, -2.4, camera);
+          if (i === 0) ctx.moveTo(p.x, p.y);
+          else ctx.lineTo(p.x, p.y);
+        }
+        ctx.setLineDash(Math.abs(r - radius) < 1e-8 ? [] : [5, 6]);
+        ctx.strokeStyle = Math.abs(r - radius) < 1e-8
+          ? "rgba(17, 24, 39, 0.58)"
+          : "rgba(71, 85, 105, 0.44)";
+        ctx.lineWidth = Math.abs(r - radius) < 1e-8 ? 2.4 : 1.25;
+        ctx.stroke();
+      });
+      ctx.restore();
+    }
+
+    function drawAxes(ctx, w, h, pad, xLabel, yLabel) {
+      ctx.strokeStyle = "#c8d2df";
+      ctx.lineWidth = 1;
+      ctx.beginPath();
+      ctx.moveTo(pad.l, pad.t);
+      ctx.lineTo(pad.l, h - pad.b);
+      ctx.lineTo(w - pad.r, h - pad.b);
+      ctx.stroke();
+      ctx.fillStyle = "#5f6b7a";
+      ctx.font = "12px Inter, system-ui, sans-serif";
+      ctx.fillText(yLabel, 10, pad.t + 8);
+      ctx.fillText(xLabel, w - pad.r - 12, h - 10);
+    }
+
+    function updateText() {
+      const p = pointAt(state.t);
+      const gf = gradF(p.x, p.y);
+      const gg = gradG(p.x, p.y);
+      const tan = tangentAt(p.x, p.y);
+      const derivative = dot(gf, tan);
+      const parallel = cross(gf, gg);
+      const nearest = extrema.find((e) => Math.hypot(e.x - p.x, e.y - p.y) < 0.06);
+      const className = classifyPoint(p, derivative, parallel);
+
+      els.angleOut.textContent = state.t.toFixed(3);
+      els.dfdtValue.textContent = format(derivative);
+      els.crossValue.textContent = format(parallel);
+      els.fValue.textContent = format(f(p.x, p.y));
+      els.classValue.textContent = className;
+      els.readout.innerHTML = `
+        <code>c(t)=(${p.x.toFixed(3)}, ${p.y.toFixed(3)})</code>
+        <code>grad f=(${gf.x.toFixed(3)}, ${gf.y.toFixed(3)})</code>
+        <code>grad g=(${gg.x.toFixed(3)}, ${gg.y.toFixed(3)})</code>
+        <code>tangent=(${tan.x.toFixed(3)}, ${tan.y.toFixed(3)})</code>
+      `;
+
+      els.conceptText.textContent = nearest
+        ? "At this yellow point, motion along the circle has zero first-order change in f. The objective gradient and constraint gradient line up, so the Lagrange equation is visible as geometry."
+        : "Away from the yellow points, the blue gradient has a component along the green tangent. That component means moving around the circle still changes f.";
+
+      extrema.forEach((e) => e.button.classList.toggle("active", nearest === e));
+    }
+
+    function classifyPoint(p, derivative, parallel) {
+      if (Math.abs(derivative) > 0.04 || Math.abs(parallel) > 0.08) return "ordinary";
+      if (Math.abs(p.x - 8 / 3) < 0.08) return "maximum";
+      if (Math.abs(p.x + 2) < 0.08) return "minimum";
+      return "stationary";
+    }
+
+    function format(value) {
+      if (Math.abs(value) < 1e-8) return "0.000";
+      return value.toFixed(3);
+    }
+  </script>
+</body>
+</html>
